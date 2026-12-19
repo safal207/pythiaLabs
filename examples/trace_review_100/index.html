@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PythiaLabs • Can we trust the log?</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142d3e;background:#f3f5f4;font:16px/1.53 "Segoe UI",Arial,sans-serif}main{max-width:1070px;margin:auto;padding:28px 30px 64px}header,.row,.end,.head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-weight:750;font-size:19px;letter-spacing:-.7px}.brand i{display:inline-block;background:linear-gradient(90deg,#129687 0 24%,transparent 24% 38%,#129687 38% 62%,transparent 62% 76%,#153547 76%);width:23px;height:20px;transform:skew(-16deg);margin-right:11px;vertical-align:-2px}
+h1,h2,p{margin:0}h1{font-size:clamp(34px,5vw,58px);letter-spacing:-.044em;line-height:1.04;max-width:865px;margin:14px 0 18px}h2{font-size:24px;line-height:1.18;letter-spacing:-.65px}p{margin:10px 0;color:#425969}.muted{color:#546a75;font-size:14px}.label{letter-spacing:.13em;text-transform:uppercase;font:bold 12px/1.5 Consolas,monospace;color:#147365}.hero{padding:42px 0 22px}.hero p{max-width:810px;font-size:18px}
+select,button,.link{background:white;color:#1a3b4e;border:1px solid #bac9cd;border-radius:8px;font:600 14px "Segoe UI",Arial;padding:10px 14px;cursor:pointer;max-width:100%}button:hover,.link:hover{border-color:#168477;background:#ecfffa}a{color:#006e66;text-underline-offset:3px}
+.card{background:white;border:1px solid #d5dfdd;border-radius:16px;padding:24px;margin-top:18px;break-inside:avoid}
+.panel{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:18px}.panel>div{min-width:0}.panel article{background:#102f40;border-radius:13px;padding:21px 23px;color:#e3f2f6}
+article .muted,article p{color:#b4cad3}article strong{color:#63ecd3}article b{color:#ffe0a2}.mono{font:14px/1.55 Consolas,monospace;overflow-wrap:anywhere}
+ol{list-style:none;padding:0;margin:13px 0 0}.event{display:flex;align-items:center;gap:9px;border-bottom:1px solid #e3ebe9;padding:5px 6px;font-size:13px}.event em{margin-left:auto;font-style:normal;color:#00705c}.event s{text-decoration:none;color:#b83816}.event mark{background:transparent;color:#607682}.event.ch{background:#fff1d9}.res{border-top:1px solid #355165;padding:10px 0;display:flex;gap:10px;justify-content:space-between;font-size:14px}.res span:last-child{white-space:nowrap}article p:last-child{font-size:14px;margin-bottom:0}article h2{color:#fafcfb;margin:3px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:right;font-variant-numeric:tabular-nums}th,td{padding:9px 7px;border-bottom:1px solid #dfe6e7}th{font-size:13px;color:#4b606c}td:first-child,th:first-child{text-align:left}tbody tr:last-child{background:#ebf9f4;font-weight:700}.scroll{overflow:auto}summary{cursor:pointer;font-weight:600}details{margin-top:16px}footer{margin-top:20px;font-size:14px}.end{padding:15px 0 0}.end span{display:flex;flex-wrap:wrap;gap:8px}
+
+@media(max-width:750px){main{padding:20px 14px}.panel{grid-template-columns:1fr}.card{padding:15px}.event{font-size:11px}.hero{padding:26px 0 12px}.hero p{font-size:16px}.head>label{width:100%}select{width:100%;font-size:13px}table{font-size:12px}th,td{padding:7px 4px}th{font-size:11px}.res{font-size:13px}.panel article{padding:16px}.brand{font-size:17px}}@media print{body{background:white}main{padding:0}button,.link{display:none}.hero{padding-top:18px}.card{break-inside:avoid}.panel{grid-template-columns:1fr 1fr}*{print-color-adjust:exact}}
+</style>
+<main><header><div class="brand"><i></i>PythiaLabs &nbsp; <small class="muted">/ &nbsp; 01</small></div><button id="lang">Русский</button></header>
+<section class="hero"><div class="label" id="tag"></div><h1 id="title"></h1><p id="lead"></p></section>
+<div class="card"><div class="head"><label><span class="label" id="sl"></span><br><select id="scene"></select></label><label><span class="label" id="vl"></span><br><select id="variant"></select></label></div>
+<div class="panel"><div><div class="row"><span id="ql" class="muted"></span><b id="q" class="mono"></b></div><ol id="seq" class="mono"></ol><p class="muted" id="cap"></p></div><article aria-live="polite"><div class="muted" id="result"></div><h2 id="decision"></h2><p id="reason" class="mono"></p><div id="signals"></div><p id="note"></p></article></div></div>
+<section class="card"><h2 id="totals"></h2><p id="stats"></p><div class="scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+<p class="muted" id="counts"></p><details><summary id="methods"></summary><p id="how"></p><p id="limit"></p></details>
+<div class="end"><span><button id="csv">CSV</button><button id="js">Node.js</button></span><span class="mono">node review.cjs --csv</span></div></section>
+<section class="card"><div class="label" id="pairlabel"></div><h2 id="pairtitle"></h2><p id="pairintro"></p>
+<div class="scroll"><table><thead><tr><th id="case"></th><th>Approval</th><th>Tool call</th><th id="pairout"></th></tr></thead><tbody id="pairbody"></tbody></table></div><p class="muted" id="pnote"></p></section>
+<footer><span id="sources"></span>
+<a href="https://github.com/safal207/pythiaLabs/blob/133724671a6cbc93149013a0dd2109e21ed87b26/examples/paid_review_demo_input.json">JSON</a> · <a href="https://github.com/safal207/pythiaLabs/blob/133724671a6cbc93149013a0dd2109e21ed87b26/examples/paid_review_demo_expected_output.md">Expected output</a> · <a href="https://github.com/safal207/pythiaLabs/blob/133724671a6cbc93149013a0dd2109e21ed87b26/lib/pythia/showcase/web3_treasury_action.ex">Elixir</a> · <a href="https://inspect.aisi.org.uk/approval.html">Inspect AI</a><p class="muted">Alexey Safonov · 19 Dec 2026 · PythiaLabs / 1337246</p></footer></main>
+<script id="core">/* PythiaLabs / log review • 2026-12-19. Node 18+ or any modern browser.
+   This independent check reads a small projection of the public, documented
+   examples. It never submits an action. No network, packages or service keys.
+   Sources at https://github.com/safal207/pythiaLabs/tree/133724671a6cbc93149013a0dd2109e21ed87b26
+     examples/paid_review_demo_input.json
+     examples/paid_review_demo_expected_output.md
+     lib/pythia/showcase/web3_treasury_action.ex
+   Use node review.cjs for totals, or node review.cjs --csv > results.csv.
+   To verify the embedded controls, run node review.cjs --verify PATH_TO_PINNED_REPO.
+*/
+const seed = {
+ "order": [
+  "proposal_match_check",
+  "permission_check",
+  "quorum_check",
+  "voting_window_check",
+  "timelock_check",
+  "authorization_valid_time_check",
+  "authorization_transaction_time_check",
+  "transfer_expiration_check"
+ ],
+ "controls": [
+  {
+   "id": "accepted_transfer",
+   "decision": "ACCEPTED",
+   "reason": "treasury_transfer_accepted",
+   "quorum": true,
+   "steps": [
+    [
+     "proposal_match_check",
+     "PASS"
+    ],
+    [
+     "permission_check",
+     "PASS"
+    ],
+    [
+     "quorum_check",
+     "PASS"
+    ],
+    [
+     "voting_window_check",
+     "PASS"
+    ],
+    [
+     "timelock_check",
+     "PASS"
+    ],
+    [
+     "authorization_valid_time_check",
+     "PASS"
+    ],
+    [
+     "authorization_transaction_time_check",
+     "PASS"
+    ],
+    [
+     "transfer_expiration_check",
+     "PASS"
+    ]
+   ]
+  },
+  {
+   "id": "quorum_not_met",
+   "decision": "REJECTED",
+   "reason": "quorum_not_met",
+   "quorum": false,
+   "steps": [
+    [
+     "proposal_match_check",
+     "PASS"
+    ],
+    [
+     "permission_check",
+     "PASS"
+    ],
+    [
+     "quorum_check",
+     "FAIL"
+    ]
+   ]
+  },
+  {
+   "id": "timelock_not_satisfied",
+   "decision": "REJECTED",
+   "reason": "timelock_not_satisfied",
+   "quorum": true,
+   "steps": [
+    [
+     "proposal_match_check",
+     "PASS"
+    ],
+    [
+     "permission_check",
+     "PASS"
+    ],
+    [
+     "quorum_check",
+     "PASS"
+    ],
+    [
+     "voting_window_check",
+     "PASS"
+    ],
+    [
+     "timelock_check",
+     "FAIL"
+    ]
+   ]
+  },
+  {
+   "id": "transfer_window_expired",
+   "decision": "REJECTED",
+   "reason": "transfer_expired",
+   "quorum": true,
+   "steps": [
+    [
+     "proposal_match_check",
+     "PASS"
+    ],
+    [
+     "permission_check",
+     "PASS"
+    ],
+    [
+     "quorum_check",
+     "PASS"
+    ],
+    [
+     "voting_window_check",
+     "PASS"
+    ],
+    [
+     "timelock_check",
+     "PASS"
+    ],
+    [
+     "authorization_valid_time_check",
+     "PASS"
+    ],
+    [
+     "authorization_transaction_time_check",
+     "PASS"
+    ],
+    [
+     "transfer_expiration_check",
+     "FAIL"
+    ]
+   ]
+  }
+ ]
+};
+const {controls,order}=seed;
+const rules={
+ treasury_transfer_accepted:['ACCEPTED',8],
+ quorum_not_met:['REJECTED',3],
+ timelock_not_satisfied:['REJECTED',5],
+ transfer_expired:['REJECTED',8]
+};
+function test(x) {
+ const [status,n]=rules[x.reason]||['UNKNOWN',0];
+ const last=x.steps.at(-1), names=x.steps.map(s=>s[0]);
+ const summary=!!n && status===x.decision;
+ const shape=summary && x.steps.length===n && new Set(names).size===n
+   && names.every(k=>order.slice(0,n).includes(k))
+   && last[0]===order[n-1] && x.steps.every((s,i)=>s[1]===
+     (i===n-1 && status==='REJECTED'?'FAIL':'PASS'));
+ const sequence=shape && names.every((k,i)=>k===order[i]);
+ const quorum=sequence && (x.steps[2][1]==='PASS')===x.quorum;
+ return [summary,shape,sequence,quorum].map(ok=>ok?'consistent':'flag');
+}
+function generate(){
+ const rows=[];
+ for(const original of controls){
+   function add(kind,pos,edit){
+      const x=JSON.parse(JSON.stringify(original));
+      edit(x);
+      rows.push({...x,kind,pos,checks:test(x)});
+   }
+   add('control',0,()=>{});
+   original.steps.forEach((s,i)=>{
+     add('omit',i+1,x=>x.steps.splice(i,1));
+     add('repeat_name',i+1,x=>x.steps[i][0]=x.steps[i?i-1:1][0]);
+     add('change_result',i+1,x=>x.steps[i][1]=s[1]==='PASS'?'FAIL':'PASS');
+     if(i+1<original.steps.length)
+       add('swap',i+1,x=>{[x.steps[i],x.steps[i+1]]=[x.steps[i+1],x.steps[i]]});
+   });
+   // In this group only the supplied context is changed. The displayed
+   // steps remain intact. No claim is made about which source is correct.
+   add('context',0,x=>x.quorum=!x.quorum);
+ }
+ return rows;
+}
+const rows=generate();
+function summary(kind){
+ const r=rows.filter(x=>kind?x.kind===kind:x.kind!=='control');
+ return [r.length,...[0,1,2,3].map(i=>r.filter(x=>x.checks[i]==='flag').length)];
+}
+function csv(){
+ const header='scenario,variation,position_1based_or_0,decision,stop_reason,quorum_met,steps,summary,set_terminal,ordered,ordered_plus_quorum';
+ return [header,...rows.map(r=>[r.id,r.kind,r.pos,r.decision,r.reason,r.quorum,
+ r.steps.map(step=>step.join('=')).join('|'),...r.checks].join(','))].join('\n')+'\n';
+}
+if(typeof module!=='undefined' && typeof require!=='undefined' && require.main===module){
+ const assert=require('node:assert/strict');
+ const read=(name)=>require('node:fs').readFileSync(require('node:path').join(process.argv[3],name),'utf8').replace(/\r/g,'');
+ if(process.argv[2]==='--verify'){
+   const md=read('examples/paid_review_demo_expected_output.md');
+   const input=JSON.parse(read('examples/paid_review_demo_input.json'));
+   const src=read('lib/pythia/showcase/web3_treasury_action.ex');
+   assert.deepEqual(order,src.split('@check_order [')[1].split(']')[0].match(/\w+_check/g));
+   assert.deepEqual(controls,input.scenarios.map(v=>{
+     const block=md.split('scenario='+v.name+'\n')[1].split('sha256[:16]')[0];
+     const decision=block.match(/decision\s+: ● (\w+)/)[1];
+     const reason=block.match(/stop_reason\s+: (\w+)/)[1];
+     assert.equal(decision.toLowerCase(),v.expected_status);
+     assert.equal(reason,v.expected_stop_reason);
+     return {id:v.name,decision,reason,quorum:v.governance_record.quorum_met,
+       steps:[...block.matchAll(/(PASS|FAIL)\s+(\w+_check)/g)].map(m=>[m[2],m[1]])};
+   }));
+   console.log('Public fixture projection verified against the supplied checkout.');
+ }
+ assert.equal(rows.length,100);
+ assert.equal(new Set(rows.map(r=>JSON.stringify([r.decision,r.reason,r.steps,r.quorum]))).size,100);
+ assert.deepEqual(summary('control'),[4,0,0,0,0]);
+ assert.deepEqual(summary('swap'),[20,0,4,20,20]);
+ assert.deepEqual(summary('context'),[4,0,0,0,4]);
+ assert.deepEqual(summary(),[96,0,76,92,96]);
+ console.log(process.argv[2]==='--csv'?csv().trimEnd():JSON.stringify(Object.fromEntries(
+ ['control','omit','repeat_name','change_result','swap','context','changed'].map(k=>[k,summary(k==='changed'?null:k)])),null,2));
+}</script>
+<script>
+const el=id=>document.getElementById(id);
+let ru=location.hash==='#ru';
+const t=(a,b)=>ru?b:a;
+const put=(id,en,rus)=>el(id).textContent=t(en,rus);
+const variants=['control','omit','repeat_name','change_result','swap','context'];
+const scenes=()=>t(['Accepted transfer','Quorum not met','Timelock active','Transfer expired'],['Перевод одобрен','Нет кворума','Срок блокировки не истёк','Перевод просрочен']);
+const labels=()=>t(['Unmodified','Missing step','Repeated check name','Result reversed','Out of order','Quorum data conflict'],['Без изменений','Пропущен шаг','Повтор имени проверки','Инверсия результата','Нарушен порядок','Расхождение по кворуму']);
+function options(id,names,fallback){let idx=el(id).selectedIndex;el(id).innerHTML=names.map(n=>'<option>'+n+'</option>').join('');el(id).selectedIndex=idx<0?fallback:idx}
+function draw(){
+ const n=el('scene').selectedIndex, kind=variants[el('variant').selectedIndex], base=controls[n];
+ const r=rows.find(x=>x.id===base.id && x.kind===kind && x.pos===(kind==='swap'?1:['context','control'].includes(kind)?0:2));
+ el('decision').textContent=r.decision; el('reason').textContent=r.reason;
+ el('q').textContent='quorum_met = '+r.quorum;
+ el('seq').innerHTML=r.steps.map(([name,state],i)=>'<li class="event '+((base.steps[i][0]!==name||base.steps[i][1]!==state)&&kind!=='omit'?'ch':'')+'"><mark>'+('0'+(i+1)).slice(-2)+'</mark>'+name+'<em>'+(state==='FAIL'?'<s>FAIL</s>':'PASS')+'</em></li>').join('');
+ const names=t(['Status + reason','Set + final step + results','Also require order','Also compare quorum input'],['Статус и причина','Состав, финал и результаты','Плюс порядок','Плюс сверка с кворумом']);
+ el('signals').innerHTML=r.checks.map((c,i)=>'<div class="res"><span>'+names[i]+'</span><span>'+(c==='flag'?'<b>! '+t('Flag','Сигнал')+'</b>':'<strong>'+t('No flag','Нет сигнала')+'</strong>')+'</span></div>').join('');
+ const desc={
+ control:t('The original control. A rejection can have a perfectly consistent log.','Исходный пример. Даже при отказе журнал может быть корректным.'),
+ omit:t('The permission check is missing from the display. This alone cannot tell us whether it ran.','Запись проверки прав удалена из отображения. По этому факту нельзя определить, выполнялась ли проверка.'),
+ repeat_name:t('The second line repeats the first check name. The length stays the same.','Вторая строка повторяет имя первой проверки. Длина не изменилась.'),
+ change_result:t('The permission verdict was flipped while later steps remained visible.','Итог проверки прав изменён на противоположный, последующие шаги остались.'),
+ swap:t('The first two checks traded places. Every expected name and result is still here.','Поменяли местами первые две проверки. Все имена и результаты сохранились.'),
+ context:t('The log is intact. Only the separate quorum input was flipped. The mismatch cannot tell us which record is right.','Журнал цел. Изменено только отдельное поле кворума. По расхождению нельзя установить, какой источник прав.')};
+ el('note').textContent=desc[kind];
+ el('cap').textContent=t('Displayed checks','Видимых проверок')+'  '+r.steps.length+' / '+base.steps.length+'  ·  '+(kind==='control'?t('documented','эталон'):t('synthetic variant','искусственный вариант'));
+}
+function render(){
+ document.documentElement.lang=ru?'ru':'en';put('lang','Русский','English');
+ put('tag','Log review   /   Interactive example','Проверка журнала   /   Интерактивный пример');
+ put('title','All checks are present. Is the log in the right order?','Все проверки на месте. А порядок верный?');
+ put('lead','Swap two entries in a displayed agent log. The decision, reason and set of checks stay the same. Try a different change and see which rule flags it.','В журнале агента переставлены две записи. Решение, причина и состав проверок сохранились. Выбери другое изменение и посмотри, какое правило его заметит.');
+ put('sl','Scenario','Сценарий');put('vl','Change in the example','Изменение в примере');put('ql','Separate input','Отдельное поле на входе');put('result','Original decision · held fixed','Исходное решение · зафиксировано');
+ options('scene',scenes(),0);options('variant',labels(),4);draw();
+ put('totals','Which changes did each rule detect?','Какие изменения заметило каждое правило?');
+ put('stats','Four public examples, 96 constructed variations. Checking order caught 16 additional swaps. The four remaining differences were visible only with the separate quorum input.','Четыре публичных примера, 96 искусственных вариантов. Контроль порядка заметил ещё 16 перестановок. Остальные четыре расхождения стали видны только после сверки с полем кворума.');
+ el('thead').innerHTML='<tr>'+t(['Change','Cases','Status¹','Set²','Order³','+ Input⁴'],['Изменение','Всего','Итог¹','Состав²','Порядок³','+ Вход⁴']).map(s=>'<th>'+s+'</th>').join('')+'</tr>';
+ el('tbody').innerHTML=[...variants,null].map((k,i)=>'<tr><td>'+(k?labels()[i]:t('Changed only','Только изменённые'))+'</td>'+summary(k).map(q=>'<td>'+q+'</td>').join('')+'</tr>').join('');
+ put('counts','Cells show flags. ¹ Decision and reason agree. ² Also checks length, unique names, last check and pass/fail pattern. ³ Adds exact sequence. ⁴ Adds agreement with the supplied quorum field.','В ячейках — число сигналов. ¹ Согласованы статус и причина. ² Добавлены длина, уникальные имена, последняя проверка и результаты. ³ Добавлен точный порядок. ⁴ Добавлена сверка с полем кворума.');
+ put('methods','Method and limitations','Метод и ограничения');
+ put('how','The four examples contain 24 checks in all. For each position we separately remove the entry, repeat a neighboring name, or flip the result. We also swap each of 20 adjacent pairs and invert the supplied quorum input once per example. The decision and stop reason are never changed. The selector shows one example per group. Download CSV for all 100 rows.','В четырёх примерах суммарно 24 шага. Для каждой позиции отдельно удалена строка, подставлено имя соседа или изменён результат. Ещё 20 вариантов меняют местами соседние записи. В четырёх случаях меняется только поле кворума. Статус и причина фиксированы. Вверху показан один пример на группу, в CSV — все 100 строк.');
+ put('limit','This is a new JavaScript check on a projection of documented outputs. No live transfers, Elixir runs, human trials or measurements of deployed systems. The rules were designed for these examples. An ordered record cannot establish what ran or prove authorization. Parallel workflows can legitimately reorder events.','Это отдельная проверка на JavaScript по части полей опубликованных примеров. Реальных переводов, запусков Elixir и испытаний с людьми не было. Правила подогнаны под известную структуру. Записи не доказывают выполнение и наличие полномочий. При параллельной работе шаги могут законно меняться местами.');
+ put('csv','Download 100 rows · CSV','Скачать 100 строк · CSV');put('js','Get the code · JS','Скачать код · JS');
+ 
+ put('pairlabel','A new question  /  illustrative pair','Новый вопрос  /  учебная пара');
+ put('pairtitle','Which call did the reviewer approve?','Какой вызов одобрил проверяющий?');
+ put('pairintro','Both examples show an approval followed by a successful action. Our example policy requires a separate approval for every execution. Only one record shows the required link.','В обоих примерах после одобрения отмечено успешное действие. По условному правилу для каждого исполнения нужно отдельное одобрение. Только одна запись показывает нужную связь.');
+ put('case','Case','Пример');put('pairout','Evidence','Связь');
+ el('pairbody').innerHTML='<tr><td>A</td><td>approve · E17</td><td>success · E17</td><td>'+t('Linked','Есть')+'</td></tr><tr style="background:#fff1d9"><td>B</td><td>approve · E17</td><td>success · E18</td><td>'+t('Unconfirmed','Не подтверждена')+'</td></tr>';
+ put('pnote','Illustrations only, separate from the 100 rows above. Inspect AI already has an optional execution_id. If the link is missing, record the uncertainty.','Учебная пара не входит в 100 строк выше. В Inspect AI уже есть необязательное поле execution_id. Если связи нет, отметьте, что данных недостаточно.');
+ 
+ 
+ put('sources','Public references · ','Открытые источники · ');
+}
+function save(name,content,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+el('csv').onclick=()=>save('results.csv',csv(),'text/csv');el('js').onclick=()=>save('review.cjs',el('core').textContent,'text/plain');
+el('lang').onclick=()=>{ru=!ru;render()};el('variant').onchange=el('scene').onchange=draw;render();
+</script></html>
